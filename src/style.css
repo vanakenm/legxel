@@ -18,9 +18,20 @@ button, input { font: inherit; color: inherit; }
 
 .app {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 290px;
+  --left: 300px;
+  --right: 290px;
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
   height: 100dvh;
 }
+.app.no-gallery { --left: 52px; }
+.app.no-pieces { --right: 52px; }
+.no-gallery .gallery, .no-pieces aside { padding: 20px 8px; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; }
+.fold { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.fold:hover { border-color: var(--ink); }
+.no-gallery .gallery .bar, .no-pieces aside .bar { flex-direction: column; gap: 12px; }
+.folded { writing-mode: vertical-rl; color: var(--muted); font-size: 0.875rem; }
 
 .gallery, aside { background: var(--panel); padding: 20px; min-height: 0; }
 
@@ -37,9 +48,18 @@ button, input { font: inherit; color: inherit; }
 .thumbs a { display: block; padding: 6px; border-radius: 6px; background: #2b3036; }
 .thumbs a:hover { background: #4a525b; }
 .thumbs a[aria-current] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 5px var(--accent); }
+.thumbs a.shown:not([aria-current]) { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px #89939c; }
+.choosing { font-size: 0.875rem; color: var(--muted); }
+.choosing strong { color: var(--accent); }
 .thumbs svg { display: block; width: 100%; }
 
-main { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 20px; gap: 8px; }
+main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px; gap: 12px; }
+.duo { align-self: center; padding: 7px 18px; border: 1px solid #89939c; border-radius: 6px; background: var(--panel); font-weight: 600; cursor: pointer; }
+.duo:hover { border-color: var(--ink); }
+.duo[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.boards { flex: 1; min-height: 0; display: flex; gap: 16px; }
+.slot { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border: 2px solid transparent; border-radius: 8px; }
+.slot.active { border-color: var(--accent); }
 main header { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 560px; text-align: center; }
 main header h2 { font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
 main header p { color: var(--muted); font-size: 0.875rem; margin-top: 2px; }
@@ -59,6 +79,9 @@ aside { border-left: 1px solid var(--line); overflow-y: auto; }
 .options legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .options label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 .options input { width: 17px; height: 17px; accent-color: var(--accent); }
+aside .both { margin: -4px 0 8px; }
+.no-pieces aside { overflow: hidden; }
+aside .bar { margin-bottom: 12px; }
 aside h2 { font-size: 1.0625rem; margin-bottom: 8px; }
 aside li button { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
 aside li button:hover { background: var(--plate); }
@@ -69,12 +92,19 @@ aside li button[aria-pressed='true'] { background: #dbe7f6; }
 .part small { color: var(--muted); font-size: 0.8125rem; }
 .part i { display: inline-block; width: 10px; height: 10px; border: 1px solid rgb(0 0 0 / 0.28); }
 .count { font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.count { text-align: right; }
+.count small { display: block; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
 .hint { color: var(--muted); font-size: 0.8125rem; margin-top: 12px; }
 
 @media (max-width: 960px) {
   .app { display: block; height: auto; }
   .gallery { border: 0; border-bottom: 1px solid var(--line); }
   .groups { max-height: 210px; }
+  .boards { flex-direction: column; }
+  .no-gallery .gallery, .no-pieces aside { padding: 8px 20px; }
+  .no-gallery .gallery .bar, .no-pieces aside .bar { flex-direction: row; justify-content: flex-start; margin: 0; }
+  .folded { writing-mode: horizontal-tb; }
+  .fold { transform: rotate(90deg); }
   .board { height: min(96vw, 75vh); display: block; flex: none; }
   aside { border: 0; border-top: 1px solid var(--line); }
 }
