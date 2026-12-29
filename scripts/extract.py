@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/data/models.json"
 NAMES = ROOT / "src/data/names.json"
 
+# credit: artist to name in the app (optional)
 # origin: top-left corner of the first model, in image pixels
 # cell:   size of one art pixel, in image pixels
 # size:   width/height of a model, in art pixels
@@ -26,7 +27,14 @@ NAMES = ROOT / "src/data/names.json"
 # count:  number of models, when the last row is not full
 # background: colours to treat as empty, with the matching tolerance
 # merge:  colours of the image closer than this (RGB distance) become one
+# palette: exact colours of the image, when known (replaces merge/max_colors)
+# keep_enclosed: background-coloured areas surrounded by the model are real
+#         bricks (e.g. black eyes on a black background)
 # max_colors: known colour limit per model (used to clean up lossy images)
+PICO8 = ["#000000", "#1d2b53", "#7e2553", "#008751", "#ab5236", "#5f574f",
+         "#c2c3c7", "#fff1e8", "#ff004d", "#ffa300", "#ffec27", "#00e436",
+         "#29adff", "#83769c", "#ff77a8", "#ffccaa"]
+
 SOURCES = [
     dict(id="kirby", title="Kirby", file="kirby.png",
          origin=0, cell=554 / 8, size=8, cols=1, rows=1, gap=0,
@@ -34,6 +42,9 @@ SOURCES = [
     dict(id="marvel", title="Marvel heads", file="marvel-heads.webp",
          origin=75.15, cell=1240 / 66, size=8, cols=6, rows=6, gap=2,
          background=["#3e3c66"], tolerance=12, merge=30),
+    dict(id="chars", title="Characters", file="chars.jpg", credit="@johanvinet",
+         origin=36, cell=6, size=8, cols=16, rows=16, gap=4,
+         background=["#000000"], tolerance=45, palette=PICO8, keep_enclosed=True),
     dict(id="mini", title="Mini sprites",
          file="cute-8x8-pixel-art-with-max-3-colours-per-sprite-with-the-v0-4apd2lzlv1c61.webp",
          origin=14.2, cell=7.105, size=8, cols=15, rows=8, gap=2, count=113,
@@ -62,7 +73,7 @@ LEGO = {
 # Hand-picked matches where the nearest colour looks wrong (neon shades), or
 # would turn two shades of the same model into the same brick
 LEGO_OVERRIDES = {
-    "#ab5336": "Dark Orange", "#752f29": "Reddish Brown", "#422135": "Dark Brown",
+    "#ab5336": "Dark Orange", "#ab5236": "Dark Orange", "#752f29": "Reddish Brown", "#422135": "Dark Brown",
     "#7e2553": "Dark Red", "#a41208": "Dark Red", "#ff004d": "Red",
     "#1ce7d7": "Medium Azure", "#3fbbf7": "Medium Azure", "#0604f3": "Blue",
     "#6b44f4": "Dark Purple", "#d508ca": "Dark Pink", "#fc7eac": "Dark Pink",
@@ -154,6 +165,19 @@ def snap(points, centers):
     return d.argmin(axis=1)
 
 
+def outside(empty):
+    """Empty cells reachable from the border (sideways or up/down)."""
+    n = len(empty)
+    seen = np.zeros_like(empty)
+    todo = [(y, x) for y in range(n) for x in range(n) if {y, x} & {0, n - 1}]
+    while todo:
+        y, x = todo.pop()
+        if 0 <= y < n and 0 <= x < n and empty[y, x] and not seen[y, x]:
+            seen[y, x] = True
+            todo += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    return seen
+
+
 def extract(src):
     img = np.array(Image.open(ROOT / "input" / src["file"]).convert("RGB")).astype(float)
     n, step = src["size"], (src["size"] + src["gap"]) * src["cell"]
@@ -163,15 +187,20 @@ def extract(src):
         r, c = divmod(i, src["cols"])
         px = sample(img, src["origin"] + c * step, src["origin"] + r * step, src["cell"], n).reshape(-1, 3)
         filled = np.linalg.norm(px[:, None] - bg[None], axis=2).min(axis=1) > src["tolerance"]
+        if src.get("keep_enclosed"):
+            filled = ~outside(~filled.reshape(n, n)).ravel()
         k = src.get("max_colors")
-        centers = cluster(px[filled], 40 if k else 10, k)
+        if "palette" in src:
+            centers = [rgb(c) for c in src["palette"]]
+        else:
+            centers = cluster(px[filled], 40 if k else 10, k)
         idx = np.full(n * n, -1)
         idx[filled] = snap(px[filled], centers)
         sprites.append((idx, centers))
 
     # Share one palette across the image so equal colours are really equal
     every = [c for _, cs in sprites for c in cs]
-    palette = cluster(every, src["merge"])
+    palette = [rgb(c) for c in src["palette"]] if "palette" in src else cluster(every, src["merge"])
     models = []
     for i, (idx, centers) in enumerate(sprites):
         to = snap(np.array(centers), palette)
@@ -202,7 +231,8 @@ def main():
     for src in SOURCES:
         found = extract(src)
         models += found
-        sources.append(dict(id=src["id"], title=src["title"], background=src["background"][0]))
+        sources.append(dict(id=src["id"], title=src["title"], credit=src.get("credit"),
+                            background=src["background"][0]))
         if "--sheet" in sys.argv:
             folder = Path(sys.argv[sys.argv.index("--sheet") + 1])
             for p in range(0, len(found), 40):
@@ -214,9 +244,10 @@ def main():
         print(f"  note: LEGO override {unused} matches no extracted colour")
     for m in models:
         used = {c for c in m["cells"] if c}
-        if len({lego[c]["name"] for c in used}) < len(used):
-            print(f"  note: {m['id']} has shades sharing a LEGO colour:",
-                  sorted((lego[c]["name"], c) for c in used))
+        bricks = [lego[c]["name"] for c in used]
+        shared = sorted((lego[c]["name"], c) for c in used if bricks.count(lego[c]["name"]) > 1)
+        if shared:
+            print(f"  note: {m['id']} has shades sharing a LEGO colour:", shared)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(dict(sources=sources, lego=lego, models=models)), encoding="utf-8")
 

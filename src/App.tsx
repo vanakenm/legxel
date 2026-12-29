@@ -102,6 +102,7 @@ export default function App() {
             <h2>{model.name}</h2>
             <p>
               {model.id} · {model.width} × {model.height}
+              {source.credit && ` · Art by ${source.credit}`}
             </p>
           </div>
           <button onClick={() => step(1)} aria-label="Next model">

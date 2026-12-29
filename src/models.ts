@@ -15,6 +15,7 @@ export interface Model {
 export interface Source {
   id: string
   title: string
+  credit: string | null
   background: string
 }
 
