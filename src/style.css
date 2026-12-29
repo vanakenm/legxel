@@ -1,0 +1,84 @@
+:root {
+  --ink: #1c2126;
+  --muted: #5d6670;
+  --line: #d5dade;
+  --panel: #ffffff;
+  --plate: #e9ecee;
+  --accent: #0055bf;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--plate);
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+.app {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 290px;
+  height: 100dvh;
+}
+
+.gallery, aside { background: var(--panel); padding: 20px; min-height: 0; }
+
+.gallery { display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--line); }
+.gallery h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; }
+.gallery input { width: 100%; padding: 9px 12px; border: 1px solid #89939c; border-radius: 6px; background: none; }
+.groups { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -20px -20px; padding: 0 20px 20px; }
+.groups section + section { margin-top: 22px; }
+.groups h2 { font-size: 0.875rem; margin-bottom: 8px; }
+.groups h2 span { color: var(--muted); font-weight: 400; }
+.none { color: var(--muted); overflow-wrap: anywhere; }
+
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+.thumbs a { display: block; padding: 6px; border-radius: 6px; background: #2b3036; }
+.thumbs a:hover { background: #4a525b; }
+.thumbs a[aria-current] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 5px var(--accent); }
+.thumbs svg { display: block; width: 100%; }
+
+main { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 20px; gap: 8px; }
+main header { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 560px; text-align: center; }
+main header h2 { font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
+main header p { color: var(--muted); font-size: 0.875rem; margin-top: 2px; }
+main header button { width: 44px; height: 44px; flex: none; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+main header button:hover { border-color: var(--ink); }
+
+.board { flex: 1; min-height: 0; width: 100%; }
+.board text { font-size: 11px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.cell { stroke: rgb(0 0 0 / 0.28); stroke-width: 1; }
+.cell.empty { fill: #f7f8f9; stroke: #cdd3d8; }
+.stud { stroke: rgb(128 128 128 / 0.55); stroke-width: 1.5; filter: brightness(1.07); }
+.board g { transition: opacity 0.12s; }
+
+aside { border-left: 1px solid var(--line); overflow-y: auto; }
+.options { display: grid; gap: 10px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.options fieldset { display: flex; gap: 18px; margin: 0; padding: 0; border: 0; }
+.options legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.options label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.options input { width: 17px; height: 17px; accent-color: var(--accent); }
+aside h2 { font-size: 1.0625rem; margin-bottom: 8px; }
+aside li button { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
+aside li button:hover { background: var(--plate); }
+aside li button[aria-pressed='true'] { background: #dbe7f6; }
+.swatch { width: 34px; height: 34px; flex: none; border-radius: 4px; border: 1px solid rgb(0 0 0 / 0.28); }
+.part { flex: 1; min-width: 0; }
+.part strong { display: block; font-weight: 600; font-size: 0.9375rem; }
+.part small { color: var(--muted); font-size: 0.8125rem; }
+.part i { display: inline-block; width: 10px; height: 10px; border: 1px solid rgb(0 0 0 / 0.28); }
+.count { font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.hint { color: var(--muted); font-size: 0.8125rem; margin-top: 12px; }
+
+@media (max-width: 960px) {
+  .app { display: block; height: auto; }
+  .gallery { border: 0; border-bottom: 1px solid var(--line); }
+  .groups { max-height: 210px; }
+  .board { height: min(96vw, 75vh); display: block; flex: none; }
+  aside { border: 0; border-top: 1px solid var(--line); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board g { transition: none; }
+}
